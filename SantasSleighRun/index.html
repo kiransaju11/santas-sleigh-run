@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Santa's Sleigh Run — Online Browser AI</title>
+<style>
+:root{color-scheme:dark;--bg:#07111d;--panel:#101e2d;--panel2:#15283a;--line:#ffffff17;--muted:#9eb2c5;--ice:#7dd3fc;--mint:#76e3b0;--gold:#ffd166;--red:#fb7185}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 48% -20%,#21445b 0,#0b1a29 43%,#060d16 100%);color:#f5f8fc;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,sans-serif;min-height:100vh}
+header{height:76px;padding:0 clamp(16px,3vw,42px);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;background:#07111dcc;backdrop-filter:blur(18px);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:13px}.brandmark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#d83c50,#8f172e);display:grid;place-items:center;font-size:24px;box-shadow:0 8px 28px #e33b4b33}
+h1{margin:0;font-size:18px;letter-spacing:.11em;font-weight:950}.sub,.note{font-size:11px;color:var(--muted);letter-spacing:.04em}.topright{display:flex;align-items:center;gap:12px}.livechip{border:1px solid #76e3b044;background:#76e3b012;color:var(--mint);border-radius:999px;padding:8px 12px;font-size:11px;font-weight:850;letter-spacing:.1em}
+main{max-width:1600px;margin:auto;padding:24px clamp(14px,2.5vw,36px) 36px;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(330px,.8fr);gap:18px}
+.panel{background:linear-gradient(155deg,#14283aee,#0c1927f5);border:1px solid var(--line);border-radius:20px;padding:16px;min-width:0;box-shadow:0 20px 60px #0003}
+.stage{height:min(56vw,690px);min-height:420px;position:relative;overflow:hidden;border-radius:15px;background:#9ccbdc;border:1px solid #ffffff20}
+canvas#game{width:100%;height:100%;display:block}#trackingOverlay{z-index:2}
+.hud{position:absolute;top:14px;left:14px;right:14px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.pill{background:#081522d9;border:1px solid #ffffff2b;border-radius:11px;padding:9px 12px;font-size:11px;font-weight:900;letter-spacing:.08em;box-shadow:0 5px 18px #0003;backdrop-filter:blur(10px)}
+.direction{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:#081522e8;border:1px solid #ffffff2b;padding:10px 16px;border-radius:999px;font-size:11px;font-weight:900;letter-spacing:.1em;white-space:nowrap;box-shadow:0 6px 22px #0004}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 13px}.sectionhead strong{font-size:12px;letter-spacing:.14em}.sectionhead span{font-size:10px;color:var(--muted);letter-spacing:.1em}
+.controls,.tabs{display:flex;gap:9px;flex-wrap:wrap;margin:13px 0}
+button,select{font:inherit;border:1px solid transparent;border-radius:11px;padding:11px 15px;font-size:11px;font-weight:900;letter-spacing:.06em;cursor:pointer;background:linear-gradient(135deg,#79e6b5,#42c99a);color:#062317;transition:transform .15s,filter .15s,border-color .15s}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}button.secondary{background:#20364a;color:#eaf4fb;border-color:#ffffff13}button.warn{background:#7f2639;color:white}button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+#startCamera{background:linear-gradient(135deg,#7ce9b5,#41c99a);padding:13px 18px}#stopCamera{background:#672b3a}
+.tabs{padding:4px;background:#081522;border-radius:12px;width:max-content}.tabs button{padding:9px 13px}.tabs button.secondary{background:transparent;border-color:transparent;color:#9eb2c5}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.metric,.player{background:linear-gradient(145deg,#1a3043,#102235);border:1px solid var(--line);border-radius:14px;padding:13px}
+.metric small{font-size:9px;color:#9eb2c5;letter-spacing:.12em;font-weight:850}.metric strong{display:block;font-size:27px;margin-top:5px;letter-spacing:-.04em;font-weight:900}
+.bar{height:5px;background:#ffffff18;border-radius:20px;overflow:hidden;margin-top:9px}.bar span{display:block;height:100%;background:linear-gradient(90deg,#55c9a0,#b1f5cf);width:0;transition:width .25s}
+.players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.player{display:flex;gap:9px;align-items:center;padding:9px}.thumb{width:62px;height:54px;object-fit:cover;border-radius:9px;background:#061725;border:1px solid #ffffff25}
+.pmeta{min-width:0;flex:1}.pmeta b{display:flex;justify-content:space-between;gap:4px;font-size:10px;letter-spacing:.03em}.pmeta small{font-size:9px;color:#aac7d8;display:block;margin-top:4px}
+.dot{width:7px;height:7px;display:inline-block;border-radius:50%;background:#7b8992;margin-right:5px}.dot.on{background:var(--mint);box-shadow:0 0 8px var(--mint)}
+.status{margin-top:12px;padding:13px 14px;border-radius:12px;background:#0a1724;border:1px solid #ffffff14;text-align:left;font-size:11px;font-weight:750;color:#c7d8e5;line-height:1.5}
+.note{line-height:1.65;letter-spacing:.015em}.row{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:12px 2px;font-size:11px;color:#c2d2df}
+select{background:#20364a;color:white;border-color:#ffffff17}input[type=range]{accent-color:#76e3b0;max-width:48%}.camera-preview{width:100%;max-height:170px;object-fit:contain;background:#000;border-radius:9px;display:none;margin-top:8px}
+#hiddenVideo{display:none}.good{color:var(--mint)}.warnText{color:var(--gold)}
+.sideTitle{font-size:11px;letter-spacing:.13em;font-weight:950;margin:20px 2px 10px;color:#dceaf4}.assignment{display:grid;grid-template-columns:1fr 1fr;gap:7px}.assignment div{background:#ffffff08;border:1px solid var(--line);padding:9px;border-radius:10px;font-size:10px;color:#c2d2df}.assignment b{color:#fff;display:block;margin-bottom:3px}
+.footerhint{margin-top:14px;padding:12px;border-left:2px solid #76e3b0;background:#76e3b009;color:#a9c2d2;font-size:10px;line-height:1.6}
+@media(max-width:1000px){main{grid-template-columns:1fr}.stage{height:58vw;min-height:330px}.topright .sub{display:none}}
+@media(max-width:560px){header{height:66px}.brandmark{width:36px;height:36px}.stage{min-height:280px}.players{grid-template-columns:1fr}.controls button{flex:1}}
+
+/* Final race flow */
+.stage{isolation:isolate}
+.gameveil{position:absolute;inset:0;z-index:4;display:grid;place-items:center;padding:22px;background:linear-gradient(135deg,#061522df,#0b2032c9);backdrop-filter:blur(8px)}
+.veilcard{width:min(560px,100%);padding:clamp(22px,4vw,38px);border:1px solid #ffffff2a;border-radius:22px;background:linear-gradient(145deg,#142d43f5,#091a2af5);box-shadow:0 28px 90px #0008;text-align:center}
+.veil-eyebrow{font-size:10px;letter-spacing:.22em;color:var(--mint);font-weight:950}
+.veilcard h2{font-size:clamp(27px,4vw,44px);line-height:1.02;letter-spacing:-.045em;margin:13px 0 10px}
+.veilcard p{font-size:12px;line-height:1.65;color:#b9cedd;max-width:440px;margin:0 auto 20px}
+.veil-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+.veil-actions button{min-width:145px}
+.bigcount{font-size:clamp(80px,15vw,150px);font-weight:1000;line-height:1;color:#fff;text-shadow:0 0 40px #76e3b077}
+.veilstats{display:flex;justify-content:center;gap:20px;flex-wrap:wrap;margin:18px 0;color:#c6d9e6;font-size:11px}
+.veilstats b{display:block;color:#fff;font-size:22px}
+.racebar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.racebar .race-label{font-size:10px;color:var(--muted);font-weight:850;letter-spacing:.1em;margin-right:auto}
+.racebar button{padding:9px 12px}
+@media(max-width:560px){.veilcard{padding:20px}.veil-actions button{flex:1}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="brandmark">🎅</div><div><h1>SANTA'S SLEIGH RUN</h1><div class="sub">THE GREAT ARCTIC RALLY · LOCAL MULTIPLAYER</div></div></div>
+ <div class="topright"><div class="livechip" id="modeLabel">● LOCAL CAMERA MODE · BROWSER AI</div><div class="sub">FINAL PLAYABLE BUILD · v3.0</div></div>
+</header>
+<main>
+<section class="panel">
+ <div class="stage">
+  <canvas id="game"></canvas>
+  <canvas id="trackingOverlay" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
+  <div class="hud">
+   <div class="pill" id="speed">SPEED 0</div><div class="pill" id="distance">DISTANCE 0 m</div>
+   <div class="pill" id="sync">SYNC 0%</div><div class="pill" id="fuelHud">FUEL 100%</div>
+  </div>
+  <div class="direction" id="direction">READY WHEN YOU ARE</div>
+  <div class="gameveil" id="gameVeil"><div class="veilcard" id="veilCard">
+   <div class="veil-eyebrow">THE GREAT ARCTIC RALLY · CHRISTMAS EDITION</div>
+   <h2>SANTA'S<br><span style="color:#76e3b0">SLEIGH RUN</span></h2>
+   <p>Four runners. One sleigh. Match your rhythm, steer together and race through the winter trail to deliver the presents.</p>
+   <div class="veilstats"><div><b>4</b>LOCAL PLAYERS</div><div><b>500 m</b>FINISH LINE</div><div><b>🎁</b>COLLECT GIFTS</div></div>
+   <div class="veil-actions"><button id="raceStart">START RACE</button><button class="secondary" id="howToPlay">HOW TO PLAY</button></div>
+   <p id="veilHint" style="margin:16px auto 0;font-size:10px">Connect four players or choose Solo Simulation to test.</p>
+  </div></div>
+ </div>
+ <div class="racebar"><span class="race-label" id="raceStateLabel">RACE READY · 500 M</span><button class="secondary" id="pauseRace">Ⅱ PAUSE</button><button class="secondary" id="restartRace">↻ RESTART RACE</button></div>
+ <div class="tabs">
+  <button id="localTab">Local multiplayer</button>
+  <button class="secondary" id="soloTab">Solo webcam</button>
+ </div>
+ <div class="controls">
+  <button id="startCamera">📷 START CAMERA & DETECT PLAYERS</button>
+  <button class="secondary" id="stopCamera" disabled>STOP CAMERA</button>
+  <button class="secondary" id="reset">↻ RESET RUN</button>
+  <button class="secondary" id="previewToggle">SHOW CAMERA PREVIEW</button>
+  <button class="secondary" id="overlayToggle">SHOW TRACKING BOXES</button>
+ </div>
+ <video id="hiddenVideo" autoplay playsinline muted></video>
+ <video id="cameraPreview" class="camera-preview" autoplay playsinline muted></video>
+ <div class="row"><label>Detection sensitivity</label><input id="sensitivity" type="range" min="30" max="80" value="50"><b id="sensitivityVal">50%</b></div>
+ <div class="row"><label>Tracking status</label><b id="trackingStatus">Waiting for camera</b></div>
+ <div class="row"><label>Solo webcam detection</label><select id="soloMode" style="display:none"><option value="all">Webcam gait detection</option></select></div>
+ <p class="note">Stand four people side-by-side, with clear space between them, facing the webcam. The game assigns players from left to right. Their live cropped camera images appear on the corresponding reindeer. In local mode, running moves the sleigh; unequal left/right team effort steers it.</p>
+</section>
+<aside class="panel">
+ <div class="metrics">
+  <div class="metric"><small>PLAYERS DETECTED</small><strong id="detected">0 / 4</strong></div>
+  <div class="metric"><small>TEAM SYNCHRONIZATION</small><strong id="syncBig">0%</strong><div class="bar"><span id="syncBar"></span></div></div>
+  <div class="metric"><small>LEFT TEAM PULL</small><strong id="leftPull">0%</strong><div class="bar"><span id="leftBar"></span></div></div>
+  <div class="metric"><small>RIGHT TEAM PULL</small><strong id="rightPull">0%</strong><div class="bar"><span id="rightBar"></span></div></div>
+ </div>
+ <div class="sideTitle">REINDEER CREW / PLAYER STATUS</div><div class="players" id="players"></div>
+ <div class="status" id="status">Start the camera to find your four players.</div>
+ <div class="sideTitle">SLEIGH TEAM POSITIONS</div><div class="assignment"><div><b>P1 · LEFT FRONT</b>Lead reindeer</div><div><b>P3 · RIGHT FRONT</b>Lead reindeer</div><div><b>P2 · LEFT REAR</b>Rear reindeer</div><div><b>P4 · RIGHT REAR</b>Rear reindeer</div></div>
+ <ul class="note">
+  <li>Player 1: left-front reindeer.</li><li>Player 2: left-back reindeer.</li>
+  <li>Player 3: right-front reindeer.</li><li>Player 4: right-back reindeer.</li>
+ </ul>
+ <div class="footerhint"><b>RACE TIP</b><br>Keep all players full-body in frame, in separate lanes. Running powers the sleigh; team imbalance steers it. Camera processing stays on this PC.</div>
+ <div class="row"><span>Detector</span><b id="detectorStatus" class="warnText">Not loaded</b></div>
+</aside>
+</main>
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+import { PoseLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21";
+
+const $=id=>document.getElementById(id);
+const canvas=$("game");
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ccfe5);scene.fog=new THREE.Fog(0x9ccfe5,55,210);
+const camera=new THREE.PerspectiveCamera(65,1,.1,400);
+scene.add(new THREE.HemisphereLight(0xe8f8ff,0x657889,1.8));
+const sun=new THREE.DirectionalLight(0xfff0d4,2.1);sun.position.set(-25,45,22);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const snow=mat(0xeaf8ff),pine=mat(0x24634f),pine2=mat(0x347b61),wood=mat(0x80512e),red=mat(0xb9253c),gold=mat(0xf4c65e),brown=mat(0x95633f),dark=mat(0x263746);
+function mesh(g,m,parent=scene){const o=new THREE.Mesh(g,m);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
+
+// Alpine path and background scenery.
+function h(x){return 1.2+Math.sin(x*.035)*1.4+Math.sin(x*.012)*3.0+Math.pow(Math.max(0,Math.sin(x*.006+1)),5)*4;}
+const world=new THREE.Group();scene.add(world);
+const trackVerts=[],trackIdx=[];
+for(let i=0;i<=420;i++){const x=i*3.5,y=h(x),z=Math.sin(x*.003)*7+Math.sin(x*.009)*2.5;trackVerts.push(x,y,z-8,x,y,z+8);if(i<420){const a=i*2;trackIdx.push(a,a+1,a+2,a+1,a+3,a+2);}}
+const tg=new THREE.BufferGeometry();tg.setAttribute("position",new THREE.Float32BufferAttribute(trackVerts,3));tg.setIndex(trackIdx);tg.computeVertexNormals();mesh(tg,new THREE.MeshStandardMaterial({color:0xeaf8ff,side:THREE.DoubleSide}),world);
+for(let i=0;i<125;i++){const x=(i*23)%1450,z=(i%2?1:-1)*(13+(i*11)%22),y=h(x);const trunk=mesh(new THREE.CylinderGeometry(.13,.2,1.6,6),wood);trunk.position.set(x,y+.7,z);const crown=mesh(new THREE.ConeGeometry(1.2,3.5,7),i%2?pine:pine2);crown.position.set(x,y+2.9,z);}
+for(const x of [190,440,780,1120]){const y=h(x),z=Math.sin(x*.003)*7;for(let j=-6;j<=6;j++){const plank=mesh(new THREE.BoxGeometry(1.9,.22,16),wood);plank.position.set(x+j*1.8,y+.12,z);}}
+for(let i=0;i<55;i++){const x=(i*31)%1450,z=(i%2?1:-1)*(12+(i*13)%12),b=mesh(new THREE.DodecahedronGeometry(1.2+(i%4)*.5),mat(0x758895));b.position.set(x,h(x)+.3,z);b.scale.set(1.4,.8,1);}
+
+// Sleigh and Santa.
+const sleigh=new THREE.Group();world.add(sleigh);
+const sledBody=mesh(new THREE.BoxGeometry(3.4,.75,2),red,sleigh);sledBody.position.y=.8;
+const seat=mesh(new THREE.BoxGeometry(1.5,.8,1.6),mat(0x9b6238),sleigh);seat.position.set(-.35,1.45,0);
+const trim=mesh(new THREE.BoxGeometry(3.6,.13,2.1),gold,sleigh);trim.position.y=1.25;
+for(const z of [-.85,.85]){const runner=mesh(new THREE.BoxGeometry(4,.12,.13),gold,sleigh);runner.position.set(0,-.15,z);}
+const santaHead=mesh(new THREE.SphereGeometry(.38,14,12),mat(0xffc5a1),sleigh);santaHead.position.set(-.1,2.45,0);
+const santaHat=mesh(new THREE.ConeGeometry(.4,.8,12),red,sleigh);santaHat.position.set(-.1,2.95,0);
+
+// Four deer with separate video crop textures displayed on the camera-facing flank.
+const deerGroups=[],videoCanvases=[],videoTextures=[],deerMaterials=[];
+for(let i=0;i<4;i++){
+ const deer=new THREE.Group();world.add(deer);deerGroups.push(deer);
+ const body=mesh(new THREE.BoxGeometry(1.65,.8,.72),brown,deer);body.position.y=1.05;
+ const chest=mesh(new THREE.BoxGeometry(.48,.95,.65),mat(0xa8794f),deer);chest.position.set(.52,1.3,0);chest.rotation.z=-.28;
+ const head=mesh(new THREE.SphereGeometry(.34,12,10),mat(0xa8794f),deer);head.position.set(.7,1.85,0);
+ const muzzle=mesh(new THREE.SphereGeometry(.17,10,8),mat(0xffd7b0),deer);muzzle.position.set(.95,1.75,0);
+ const nose=mesh(new THREE.SphereGeometry(.1,8,8),i===0?red:dark,deer);nose.position.set(1.08,1.8,0);
+ for(const z of [-.24,.24]){const leg=mesh(new THREE.CylinderGeometry(.065,.08,.72,7),wood,deer);leg.position.set(-.35,.38,z);const leg2=mesh(new THREE.CylinderGeometry(.065,.08,.72,7),wood,deer);leg2.position.set(.55,.38,z);}
+ for(const z of [-.14,.14]){const ant=mesh(new THREE.CylinderGeometry(.035,.05,.62,6),gold,deer);ant.position.set(.68,2.25,z);ant.rotation.z=-.25;}
+ // Canvas crop texture. A dark placeholder is shown until this player is detected.
+ const c=document.createElement("canvas");c.width=256;c.height=256;const cx=c.getContext("2d");cx.fillStyle="#18364a";cx.fillRect(0,0,256,256);cx.fillStyle="#d8edf7";cx.font="bold 24px system-ui";cx.textAlign="center";cx.fillText("PLAYER "+(i+1),128,135);
+ const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.minFilter=THREE.LinearFilter;
+ const panelMat=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide});
+ // Camera-facing panel on the flank facing the chase camera (camera is at negative X).
+ const panel=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.68),panelMat);panel.position.set(-.12,1.12,-.385);panel.rotation.y=-Math.PI/2;deer.add(panel);
+ videoCanvases.push(c);videoTextures.push(tex);deerMaterials.push(panelMat);
+}
+const pickups=[];
+for(let i=0;i<24;i++){const x=35+i*58;const can=mesh(new THREE.BoxGeometry(.65,.9,.5),mat(0xd92e40));can.position.set(x,h(x)+2.3,Math.sin(x*.003)*7+(i%2?3:-3));can.userData={type:"fuel",taken:false};pickups.push(can);}
+for(let i=0;i<28;i++){const x=55+i*49;const gift=mesh(new THREE.BoxGeometry(.65,.65,.65),gold);gift.position.set(x,h(x)+2.1,Math.sin(x*.003)*7+(i%2?4:-4));gift.userData={type:"gift",taken:false};pickups.push(gift);}
+
+// Runtime state.
+let x=5,z=Math.sin(.015)*7,speed=0,yaw=0,yawRate=0,fuel=100,distance=0,score=0,last=performance.now();
+let mode="local",stream=null,landmarker=null,detecting=false,lastDetect=0;
+let slots=Array.from({length:4},(_,i)=>({id:i,visible:false,active:false,cadence:0,energy:0,lastSignal:null,lastPeak:0,lastStepTime:0,history:[],box:null,centerX:(i+.5)/4,confidence:0,misses:0,stepTimes:[],smoothedCadence:0,stepConfirmations:0,leftFootHistory:[],rightFootHistory:[],lastFootEvent:0,lastFootSide:-1,validGaitEvents:[],hipSignal:0}));
+let poses=[],frameCount=0,soloMode="all",showTracking=false,detectThreshold=.5;
+let lastFrameWidth=0,lastFrameHeight=0;
+const hiddenVideo=$("hiddenVideo");
+function reset(){x=5;z=Math.sin(.015)*7;speed=0;yaw=0;yawRate=0;fuel=100;distance=0;score=0;pickups.forEach(p=>{p.visible=true;p.userData.taken=false;});}
+function visibilityScore(lm){
+ const ids=[11,12,23,24,25,26,27,28];
+ const vals=ids.map(i=>lm[i]?.visibility??1);
+ return vals.reduce((a,b)=>a+b,0)/vals.length;
+}
+function bbox(lm){
+ const ids=[0,11,12,13,14,15,16,23,24,25,26,27,28,29,30,31,32];
+ const pts=ids.map(i=>lm[i]).filter(p=>p && Number.isFinite(p.x) && Number.isFinite(p.y));
+ if(pts.length<8)return null;
+ const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+ let x0=Math.max(0,Math.min(...xs)-.10),x1=Math.min(1,Math.max(...xs)+.10);
+ let y0=Math.max(0,Math.min(...ys)-.07),y1=Math.min(1,Math.max(...ys)+.05);
+ return {x:x0,y:y0,w:Math.max(.06,x1-x0),h:Math.max(.12,y1-y0)};
+}
+function poseCenter(lm){
+ const a=lm[23],b=lm[24];
+ return (a&&b)?(a.x+b.x)/2:lm.reduce((v,p)=>v+p.x,0)/lm.length;
+}
+function updatePoseMetrics(lm,slot,now){
+ // Gait-based detector: track each ankle relative to the hips and normalize by torso size.
+ // A single noisy frame cannot mark a player as running; alternating foot lifts are required.
+ const ids=[23,24,25,26,27,28];
+ const vis=ids.map(i=>lm[i]?.visibility??0);
+ const quality=vis.reduce((a,b)=>a+b,0)/vis.length;
+ if(quality<.42){slot.active=false;slot.cadence=0;slot.stepConfirmations=0;return;}
+ const hipY=(lm[23].y+lm[24].y)/2;
+ const shoulderY=(lm[11].y+lm[12].y)/2;
+ const scale=Math.max(.07,Math.abs(hipY-shoulderY));
+ const left=(hipY-lm[27].y)/scale;
+ const right=(hipY-lm[28].y)/scale;
+ const smooth=(old,v)=>old==null?v:old*.68+v*.32;
+ slot.leftFoot=smooth(slot.leftFoot,left);
+ slot.rightFoot=smooth(slot.rightFoot,right);
+ slot.leftFootHistory.push({t:now,v:slot.leftFoot});
+ slot.rightFootHistory.push({t:now,v:slot.rightFoot});
+ slot.leftFootHistory=slot.leftFootHistory.filter(q=>now-q.t<1050);
+ slot.rightFootHistory=slot.rightFootHistory.filter(q=>now-q.t<1050);
+ const detectFoot=(arr,side)=>{
+   const n=arr.length;if(n<3)return;
+   const p=arr[n-3],q=arr[n-2],r=arr[n-1];
+   const localPeak=q.v>p.v&&q.v>=r.v;
+   const recent=arr.filter(v=>q.t-v.t<750);
+   const low=Math.min(...recent.map(v=>v.v));
+   const excursion=q.v-low;
+   if(localPeak&&excursion>.20&&now-slot.lastFootEvent>210){
+     // Alternating feet are a much stronger running cue than general body motion.
+     if(slot.lastFootSide!==side && (slot.lastFootEvent===0||now-slot.lastFootEvent<1150)){
+       const interval=slot.lastFootEvent?now-slot.lastFootEvent:0;
+       if(interval>=210&&interval<=1150){
+         const raw=60000/interval;
+         slot.smoothedCadence=slot.smoothedCadence?slot.smoothedCadence*.65+raw*.35:raw;
+         slot.cadence=THREE.MathUtils.clamp(slot.smoothedCadence,45,180);
+         slot.validGaitEvents.push(now);
+         slot.validGaitEvents=slot.validGaitEvents.filter(t=>now-t<1800);
+       }
+       slot.lastFootEvent=now;slot.lastFootSide=side;
+     }
+   }
+ };
+ detectFoot(slot.leftFootHistory,0);
+ detectFoot(slot.rightFootHistory,1);
+ slot.stepConfirmations=slot.validGaitEvents.length;
+ slot.active=slot.validGaitEvents.length>=3 && now-slot.lastFootEvent<950 && slot.cadence>=45;
+ if(!slot.active){
+   slot.cadence*=.88;
+   if(now-slot.lastFootEvent>950){slot.cadence=0;slot.validGaitEvents=[];slot.lastFootSide=-1;}
+ }
+ slot.energy=Math.abs(slot.leftFoot-slot.rightFoot);
+ slot.lastSignal=(slot.leftFoot+slot.rightFoot)/2;
+}
+function boxIoU(a,b){
+ const x1=Math.max(a.x,b.x),y1=Math.max(a.y,b.y),x2=Math.min(a.x+a.w,b.x+b.w),y2=Math.min(a.y+a.h,b.y+b.h);
+ const inter=Math.max(0,x2-x1)*Math.max(0,y2-y1);
+ const union=a.w*a.h+b.w*b.h-inter;
+ return union>0?inter/union:0;
+}
+function poseSimilarity(a,b){
+ // Compare torso, knees and ankles in normalized image coordinates.
+ const ids=[11,12,23,24,25,26,27,28];
+ let sum=0,n=0;
+ for(const id of ids){
+   const p=a.lm[id],q=b.lm[id];
+   if(p&&q){sum+=Math.hypot(p.x-q.x,p.y-q.y);n++;}
+ }
+ return n?sum/n:1;
+}
+function suppressDuplicatePoses(candidates){
+ // A single body may produce multiple overlapping MediaPipe pose hypotheses.
+ const ranked=[...candidates].sort((a,b)=>b.confidence-a.confidence);
+ const kept=[];
+ for(const f of ranked){
+   let duplicate=false;
+   for(const k of kept){
+     const dx=Math.abs(k.center-f.center);
+     const overlap=boxIoU(k.box,f.box);
+     const containment=overlap>0.08;
+     const sameSkeleton=poseSimilarity(k,f)<.115;
+     const similarLane=dx<Math.max(.25,Math.min(k.box.w,f.box.w)*1.25);
+     const similarHeight=Math.abs(k.box.h-f.box.h)<.32;
+     if(sameSkeleton || (containment&&similarLane&&similarHeight)){duplicate=true;break;}
+   }
+   if(!duplicate)kept.push(f);
+ }
+ return kept.sort((a,b)=>a.center-b.center).slice(0,4);
+}
+function associatePoses(found,now){
+ // Persistent left-to-right identity with nearest-neighbour assignment.
+ // If everyone remains in their lane, small detector jitter won't swap players.
+ const available=new Set(found.map((_,i)=>i));
+ const assignments=Array(4).fill(null);
+ const orderedSlots=[...slots].sort((a,b)=>a.centerX-b.centerX);
+ for(const slot of orderedSlots){
+   let best=-1,bestCost=Infinity;
+   for(const idx of available){
+     const f=found[idx];
+     const dx=Math.abs(f.center-slot.centerX);
+     const cost=dx + (f.confidence<.35?.25:0);
+     if(cost<bestCost){bestCost=cost;best=idx;}
+   }
+   if(best>=0 && bestCost<.34){assignments[slot.id]=found[best];available.delete(best);}
+ }
+ // Assign remaining detections to empty slots by horizontal order.
+ const remaining=[...available].map(i=>found[i]).sort((a,b)=>a.center-b.center);
+ for(let i=0;i<4;i++)if(!assignments[i]&&remaining.length)assignments[i]=remaining.shift();
+ return assignments;
+}
+function processPoses(result,now){
+ const candidates=(result.landmarks||[]).map(lm=>{
+   const box=bbox(lm);
+   return {lm,center:poseCenter(lm),box,confidence:visibilityScore(lm)};
+ }).filter(f=>f.box && f.confidence>=.58 && f.box.h>=.38 && f.box.w>=.085 && f.box.y+f.box.h<=1.02);
+ const found=suppressDuplicatePoses(candidates);
+ const assignments=associatePoses(found,now);
+ for(let i=0;i<4;i++){
+   const slot=slots[i],f=assignments[i];
+   if(f){
+     slot.visible=true;slot.misses=0;
+     if(slot.box){
+       const alpha=.075;
+       slot.box={x:slot.box.x*(1-alpha)+f.box.x*alpha,y:slot.box.y*(1-alpha)+f.box.y*alpha,w:slot.box.w*(1-alpha)+f.box.w*alpha,h:slot.box.h*(1-alpha)+f.box.h*alpha};
+     }else slot.box={...f.box};
+     slot.centerX=slot.centerX*.72+f.center*.28;
+     slot.confidence=f.confidence;
+     updatePoseMetrics(f.lm,slot,now);
+   }else{
+     slot.misses++;
+     if(slot.misses>14){slot.visible=false;slot.active=false;slot.box=null;slot.energy*=.6;slot.cadence*=.8;slot.lastSignal=null;slot.leftFootHistory=[];slot.rightFootHistory=[];slot.validGaitEvents=[];slot.lastFootEvent=0;slot.lastFootSide=-1;slot.stepConfirmations=0;}
+   }
+ }
+ poses=found;$("status").textContent="Distinct people detected: "+found.length+" / 4. Keep players separated in camera view." ;updateCrops();drawTrackingOverlay();
+}
+function drawTrackingOverlay(){
+ const c=$("trackingOverlay"),r=c.getBoundingClientRect();
+ const dpr=Math.min(devicePixelRatio||1,2),w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));
+ if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
+ const cx=c.getContext("2d");cx.clearRect(0,0,w,h);
+ if(!showTracking)return;
+ slots.forEach((slot,i)=>{
+   if(!slot.visible||!slot.box)return;
+   const b=slot.box,x=b.x*w,y=b.y*h,bw=b.w*w,bh=b.h*h;
+   cx.strokeStyle=["#62e6a5","#ffd166","#7fc8ff","#ff8e9b"][i];cx.lineWidth=3*dpr;
+   cx.strokeRect(x,y,bw,bh);
+   cx.fillStyle="#071827dd";cx.fillRect(x,y-25*dpr,Math.max(100*dpr,bw),24*dpr);
+   cx.fillStyle="#fff";cx.font=`bold ${13*dpr}px system-ui`;
+   cx.fillText(`P${i+1} ${slot.active?"RUN":"STILL"} ${slot.validGaitEvents?.length||0}/3 ${Math.round(slot.confidence*100)}%`,x+5*dpr,y-8*dpr);
+ });
+}
+function updateCrops(){
+ if(!backendFrameReady)return;
+ for(let i=0;i<4;i++){
+  const slot=slots[i],c=videoCanvases[i],cx=c.getContext("2d");
+  cx.clearRect(0,0,256,256);
+  if(slot.box){
+   const b=slot.box,vw=hiddenVideo.videoWidth,vh=hiddenVideo.videoHeight;
+   const sx=Math.max(0,b.x*vw),sy=Math.max(0,b.y*vh),sw=Math.min(vw-sx,b.w*vw),sh=Math.min(vh-sy,b.h*vh);
+   cx.fillStyle="#142c3d";cx.fillRect(0,0,256,256);
+   if(sw>2&&sh>2)cx.drawImage(hiddenVideo,sx,sy,sw,sh,0,0,256,256);
+   cx.fillStyle="#071827bb";cx.fillRect(0,224,256,32);cx.fillStyle="#fff";cx.font="bold 19px system-ui";cx.textAlign="left";cx.fillText("PLAYER "+(i+1),10,247);
+  }else{
+   cx.fillStyle="#142c3d";cx.fillRect(0,0,256,256);cx.fillStyle="#d8edf7";cx.font="bold 22px system-ui";cx.textAlign="center";cx.fillText("PLAYER "+(i+1),128,132);cx.font="16px system-ui";cx.fillText("WAITING",128,160);
+  }
+  videoTextures[i].needsUpdate=true;
+ }
+}
+
+let backendFrameReady=false;
+let cameraStream=null, visionFileset=null, cameraBusy=false, lastFrameTime=-1;
+async function startCamera(){
+ if(cameraBusy)return;
+ cameraBusy=true;$("startCamera").disabled=true;
+ $("status").textContent="Requesting camera permission…";
+ $("detectorStatus").textContent="Starting browser AI";
+ try{
+  cameraStream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:"user",width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}},audio:false
+  });
+  hiddenVideo.srcObject=cameraStream;$("cameraPreview").srcObject=cameraStream;
+  await Promise.all([hiddenVideo.play(),$("cameraPreview").play()]);
+  $("stopCamera").disabled=false;
+  $("status").textContent="Loading on-device pose model…";
+  visionFileset=visionFileset||await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21/wasm");
+  const opts={
+   runningMode:"VIDEO",numPoses:4,minPoseDetectionConfidence:.55,
+   minPosePresenceConfidence:.55,minTrackingConfidence:.55
+  };
+  try{
+   landmarker=await PoseLandmarker.createFromOptions(visionFileset,{
+    ...opts,baseOptions:{
+     modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",
+     delegate:"GPU"
+    }
+   });
+  }catch(gpuError){
+   $("status").textContent="GPU unavailable; switching to CPU…";
+   landmarker=await PoseLandmarker.createFromOptions(visionFileset,{
+    ...opts,baseOptions:{
+     modelAssetPath:"https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",
+     delegate:"CPU"
+    }
+   });
+  }
+  detecting=true;lastFrameTime=-1;backendFrameReady=true;
+  $("detectorStatus").textContent="MediaPipe Pose · on-device";
+  $("detectorStatus").className="good";
+  $("status").textContent="AI ready. Keep full bodies and feet visible.";
+  $("trackingStatus").textContent="Scanning for people…";
+  requestAnimationFrame(detectLoop);
+ }catch(e){
+  $("status").textContent="Camera / AI startup failed: "+e.message+" — use HTTPS or localhost and allow camera access.";
+  $("detectorStatus").textContent="Not connected";$("startCamera").disabled=false;
+  if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;}
+ }finally{cameraBusy=false;}
+}
+function stopCamera(){
+ detecting=false;
+ if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;}
+ hiddenVideo.srcObject=null;$("cameraPreview").srcObject=null;
+ if(landmarker){landmarker.close();landmarker=null;}
+ $("startCamera").disabled=false;$("stopCamera").disabled=true;
+ slots.forEach(s=>{s.visible=false;s.active=false;s.box=null;s.cadence=0;s.validGaitEvents=[];s.misses=0;});
+ $("detectorStatus").textContent="Stopped";$("trackingStatus").textContent="Waiting for camera";
+ backendFrameReady=false;updateCrops();drawTrackingOverlay();
+}
+function detectLoop(){
+ if(!detecting||!landmarker)return;
+ const now=performance.now();
+ if(hiddenVideo.readyState>=2 && hiddenVideo.currentTime!==lastFrameTime){
+  lastFrameTime=hiddenVideo.currentTime;
+  try{
+   const result=landmarker.detectForVideo(hiddenVideo,now);
+   processPoses(result,now);
+   $("detectorStatus").textContent="MediaPipe Pose · live · "+(result.landmarks||[]).length+"/4";
+   $("trackingStatus").textContent=slots.filter(v=>v.visible).length+"/4 tracked";
+   updateCrops();drawTrackingOverlay();
+  }catch(e){$("status").textContent="Pose detection error: "+e.message;}
+ }
+ requestAnimationFrame(detectLoop);
+}
+function getPlayers(){
+ if(mode==="solo"){
+  // Solo webcam: mirror the single detected runner across both virtual teams.
+  // The same live gait signal drives the sleigh; no simulated running is injected.
+  const runner=slots.find(v=>v.visible) || slots[0];
+  const active=!!(runner.visible && runner.active);
+  const cadence=active?runner.cadence:0;
+  return [{active,cadence,visible:!!runner.visible},
+          {active,cadence,visible:!!runner.visible},
+          {active,cadence,visible:!!runner.visible},
+          {active,cadence,visible:!!runner.visible}];
+ }
+ return slots;
+}
+function calcTeam(){
+ const p=getPlayers(),active=p.filter(v=>v.active),left=p.slice(0,2),right=p.slice(2,4);
+ const avg=a=>a.reduce((s,v)=>s+(v.active?v.cadence:0),0)/2;
+ const lp=avg(left),rp=avg(right),allCad=active.map(v=>v.cadence).filter(v=>v>0);
+ const mean=allCad.length?allCad.reduce((a,b)=>a+b,0)/allCad.length:0;
+ const spread=allCad.length>1?Math.max(...allCad)-Math.min(...allCad):0;
+ const sync=allCad.length>=2?Math.max(0,Math.round(100-spread/Math.max(1,mean)*190)):0;
+ return {p,lp,rp,sync,count:active.length};
+}
+let raceState="ready",countdownUntil=0,raceElapsed=0;
+const FINISH_DISTANCE=500;
+function showReady(){
+ $("gameVeil").style.display="grid";
+ $("veilCard").innerHTML=`<div class="veil-eyebrow">THE GREAT ARCTIC RALLY</div><h2>SANTA'S<br><span style="color:#76e3b0">SLEIGH RUN</span></h2><p>In Solo Webcam, your real running motion pulls the sleigh. In Local Multiplayer, four runners work together. Collect presents along the trail.</p><div class="veilstats"><div><b>4</b>PLAYERS</div><div><b>500 m</b>FINISH LINE</div><div><b>🎁</b>COLLECT GIFTS</div></div><div class="veil-actions"><button id="raceStart">START RACE</button><button class="secondary" id="howToPlay">HOW TO PLAY</button></div><p id="veilHint" style="margin:16px auto 0;font-size:10px">${mode==="solo"?"Solo webcam ready — start the camera and stand in view.":"Start the camera and stand full-body in view. Solo Webcam needs one person; Local Multiplayer needs four."}</p>`;
+ $("raceStart").onclick=startRace;
+ $("howToPlay").onclick=()=>{ $("veilCard").innerHTML=`<div class="veil-eyebrow">RACE INSTRUCTIONS</div><h2>RUN AS A TEAM</h2><p>Run in place to pull forward. The weaker side steers the sleigh. Collect red fuel cans and golden presents. Keep all four players full-body in frame and separated.</p><div class="veil-actions"><button id="backReady">GOT IT</button></div>`;$("backReady").onclick=showReady;};
+}
+function startRace(){
+ const t=calcTeam();
+ const detectedNow=slots.filter(v=>v.visible).length;
+ if((mode==="local"&&detectedNow<4)||(mode==="solo"&&detectedNow<1)){const hint=$("veilHint");if(hint)hint.textContent="Waiting for a person to be detected. Start the camera and stand full-body in view.";return;}
+ reset();raceElapsed=0;raceState="countdown";countdownUntil=performance.now()+3000;
+ $("gameVeil").style.display="grid";$("veilCard").innerHTML=`<div class="veil-eyebrow">GET READY · RACE STARTING</div><div class="bigcount" id="countNumber">3</div><p>Find your rhythm. The rally begins now!</p>`;$("raceStateLabel").textContent="COUNTDOWN";
+}
+function pauseRace(){if(raceState!=="running")return;raceState="paused";$("gameVeil").style.display="grid";$("veilCard").innerHTML=`<div class="veil-eyebrow">RALLY ON HOLD</div><h2>PAUSED</h2><p>Your race progress is saved.</p><div class="veil-actions"><button id="resumeRace">RESUME</button><button class="secondary" id="quitRace">QUIT TO MENU</button></div>`;$("resumeRace").onclick=()=>{raceState="running";$("gameVeil").style.display="none";$("raceStateLabel").textContent="RACE LIVE";};$("quitRace").onclick=()=>{raceState="ready";showReady();$("raceStateLabel").textContent="RACE READY · 500 M";};$("raceStateLabel").textContent="PAUSED";}
+function update(dt){
+ if(raceState==="countdown"){const rem=Math.max(0,Math.ceil((countdownUntil-performance.now())/1000));const el=$("countNumber");if(el)el.textContent=rem||"GO!";if(performance.now()>=countdownUntil){raceState="running";$("gameVeil").style.display="none";$("raceStateLabel").textContent="RACE LIVE";}}
+ const racing=raceState==="running";
+ const team=calcTeam(),left=team.lp/120,right=team.rp/120,avg=(left+right)/2,diff=right-left;
+ const leftDrive=Math.min(1.0,team.lp/150),rightDrive=Math.min(1.0,team.rp/150);
+ const pull=team.count?Math.min(1.0,(leftDrive+rightDrive)*.5):0;
+ const steering=rightDrive-leftDrive;
+ // Sleigh has inertia: team effort accelerates it, aerodynamic/snow drag slows it,
+ // and steering builds gradually rather than snapping the heading.
+ if(racing){
+   const traction=13.5*pull*(fuel>0?1:.28);
+   const snowDrag=.42+speed*.055;
+   const slopeForce=-Math.sin(h(x+2)-h(x-2))*1.35;
+   speed+=(traction-snowDrag*speed+slopeForce)*dt;
+   yawRate+=(steering*1.05-yawRate*1.7)*dt;
+   yaw+=yawRate*dt;
+   yaw=THREE.MathUtils.clamp(yaw,-.72,.72);
+ }else{
+   speed=THREE.MathUtils.damp(speed,0,2.4,dt);
+   yawRate=THREE.MathUtils.damp(yawRate,0,2.0,dt);
+ }
+ speed=THREE.MathUtils.clamp(speed,0,24);
+ if(racing)fuel=Math.max(0,fuel-(.10+pull*.16+speed*.004)*dt);
+ if(fuel<=0)speed=Math.max(0,speed-2*dt);
+ if(racing){x+=speed*dt;distance=x-5;if(distance>=FINISH_DISTANCE){distance=FINISH_DISTANCE;raceState="finished";speed=0;$("gameVeil").style.display="grid";$("veilCard").innerHTML=`<div class="veil-eyebrow">RALLY COMPLETE</div><h2>FINISH LINE!</h2><p>Santa made it through the Arctic trail. Great work, crew!</p><div class="veilstats"><div><b>${Math.floor(distance)} m</b>DISTANCE</div><div><b>${score}</b>GIFT POINTS</div><div><b>${Math.floor(raceElapsed)} s</b>TIME</div></div><div class="veil-actions"><button id="againRace">RACE AGAIN</button></div>`;$("againRace").onclick=()=>{reset();startRace();};$("raceStateLabel").textContent="RALLY COMPLETE";}} 
+ if(racing)raceElapsed+=dt;
+ const trackZ=Math.sin(x*.003)*7+Math.sin(x*.009)*2.5;
+ z=THREE.MathUtils.damp(z,trackZ+Math.sin(yaw)*6,2.4,dt);
+ const ground=h(x);
+ sleigh.position.set(x,ground+1.55,z);sleigh.rotation.set(0,yaw,Math.atan2(h(x+1)-h(x-1),2)*.55);
+ deerGroups.forEach((d,i)=>{
+  const offsets=[[-1.5,-2.4],[-1.5,2.4],[2.3,-2.4],[2.3,2.4]];
+  d.position.set(x+offsets[i][0]+3,ground+.1,z+offsets[i][1]);
+  d.rotation.y=yaw;
+  d.children.forEach((part,j)=>{if(j%2===0)part.rotation.z=Math.sin(nowTime*.012+i)*.06;});
+ });
+ pickups.forEach(p=>{if(!p.userData.taken&&p.position.distanceTo(sleigh.position)<2.6){p.userData.taken=true;p.visible=false;if(p.userData.type==="fuel")fuel=Math.min(100,fuel+30);else score+=100;}});
+ const forwardZ=(Math.sin((x+10)*.003)*7-Math.sin((x-10)*.003)*7)/20;
+ const target=new THREE.Vector3(x-13,ground+8,z-forwardZ*5-yaw*2);
+ camera.position.lerp(target,1-Math.pow(.000025,dt));
+ const lookTarget=new THREE.Vector3(x+10,ground+1.4,z+forwardZ*9);
+ if(!camera.userData.lookTarget)camera.userData.lookTarget=lookTarget.clone();
+ camera.userData.lookTarget.lerp(lookTarget,1-Math.pow(.000025,dt));
+ camera.lookAt(camera.userData.lookTarget);
+}
+let nowTime=0;
+function hud(){
+ const t=calcTeam(),total=Math.max(1,t.count),lp=Math.min(100,t.lp/180*100),rp=Math.min(100,t.rp/180*100);
+ $("detected").textContent=mode==="solo"?(slots.some(v=>v.visible)?"1 / 1":"0 / 1"):t.count+" / 4";$("sync").textContent=mode==="solo"?"SOLO": "SYNC "+t.sync+"%";$("syncBig").textContent=mode==="solo"?"—":t.sync+"%";$("syncBar").style.width=t.sync+"%";
+ $("leftPull").textContent=Math.round(lp)+"%";$("rightPull").textContent=Math.round(rp)+"%";$("leftBar").style.width=lp+"%";$("rightBar").style.width=rp+"%";
+ $("speed").textContent="SPEED "+speed.toFixed(1);$("distance").textContent="DISTANCE "+Math.floor(distance)+" m";$("fuelHud").textContent="FUEL "+Math.round(fuel)+"%";
+ $("trackingStatus").textContent=mode==="solo"?(slots.some(v=>v.visible)?"1/1 TRACKED":"0/1 TRACKED"):`${slots.filter(v=>v.visible).length}/4 TRACKED`;
+ const rows=$("players");rows.innerHTML="";
+ t.p.forEach((p,i)=>{const div=document.createElement("div");div.className="player";const img=document.createElement("canvas");img.className="thumb";img.width=128;img.height=96;img.getContext("2d").drawImage(videoCanvases[i],0,0,128,96);const meta=document.createElement("div");meta.className="pmeta";const b=document.createElement("b");b.innerHTML=`<span><i class="dot ${p.active?"on":""}"></i>Player ${i+1}</span><span>${p.active?"RUNNING":"WAITING"}</span>`;const small=document.createElement("small");small.textContent=p.visible?(p.active?Math.round(p.cadence)+" steps/min":"Detected · not running"):"No person detected";meta.append(b,small);div.append(img,meta);rows.append(div);});
+ const dir=Math.abs(t.rp-t.lp)<8?"STRAIGHT":t.rp>t.lp?"LEFT":"RIGHT";
+ $("direction").textContent=raceState==="ready"?"READY WHEN YOU ARE":raceState==="countdown"?"GET READY!":raceState==="paused"?"RACE PAUSED":raceState==="finished"?"FINISH LINE!":t.count<4?`PLAYERS · ${t.count}/4`:`${dir==="STRAIGHT"?"TEAM BALANCED":`WEAKER ${dir} SIDE · SLEIGH TURNS ${dir}`} `;
+ $("status").textContent=fuel<15?"LOW FUEL — COLLECT A RED CAN":mode==="solo"?(slots.some(v=>v.active)?"RUN DETECTED — KEEP YOUR RHYTHM":"STAND BY — RUN IN PLACE TO PULL"):(t.count<4?"Get all four players into the camera frame.":t.count===4&&t.sync>75?"Great coordination — keep the rhythm!":"Match your teammates' running rhythm.");
+}
+function resize(){const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();}
+window.addEventListener("resize",resize);resize();
+function animate(now){const dt=Math.min(.04,(now-last)/1000);last=now;nowTime=now;update(dt);hud();renderer.render(scene,camera);requestAnimationFrame(animate);}
+$("startCamera").onclick=startCamera;$("stopCamera").onclick=stopCamera;$("reset").onclick=()=>{reset();raceState="ready";showReady();$("raceStateLabel").textContent="RACE READY · 500 M";};
+$("raceStart").onclick=startRace;$("howToPlay").onclick=()=>{const c=$("veilCard");c.innerHTML=`<div class="veil-eyebrow">RACE INSTRUCTIONS</div><h2>RUN AS A TEAM</h2><p>Run in place to pull forward. The weaker side steers the sleigh. Collect red fuel cans and golden presents. Keep players full-body in frame and separated.</p><div class="veil-actions"><button id="backReady">GOT IT</button></div>`;$("backReady").onclick=showReady;};
+$("pauseRace").onclick=pauseRace;$("restartRace").onclick=()=>{reset();raceState="ready";showReady();$("raceStateLabel").textContent="RACE READY · 500 M";};
+$("previewToggle").onclick=()=>{const v=$("cameraPreview");v.style.display=v.style.display==="block"?"none":"block";$("previewToggle").textContent=v.style.display==="block"?"HIDE CAMERA PREVIEW":"SHOW CAMERA PREVIEW";};
+$("overlayToggle").onclick=()=>{showTracking=!showTracking;$("overlayToggle").textContent=showTracking?"HIDE TRACKING BOXES":"SHOW TRACKING BOXES";drawTrackingOverlay();};
+$("sensitivity").oninput=e=>{$("sensitivityVal").textContent=e.target.value+"%";detectThreshold=+e.target.value/100;};
+
+$("localTab").onclick=()=>{mode="local";$("modeLabel").textContent="LOCAL CAMERA MODE · BROWSER AI";$("status").textContent="Start the webcam. AI pose detection runs locally in this browser.";};
+$("soloTab").onclick=()=>{mode="solo";$("modeLabel").textContent="SOLO WEBCAM MODE · BROWSER AI";$("status").textContent="Start the webcam. Run in place to pull the sleigh; stand still to stop. AI runs in this browser.";if(raceState==="ready")showReady();};
+$("soloMode").onchange=e=>{soloMode=e.target.value;};
+window.addEventListener("keydown",e=>{if(e.code==="Space"&&mode==="solo")e.preventDefault();});
+reset();showReady();updateCrops();requestAnimationFrame(animate);
+</script>
+</body></html>
